@@ -7,8 +7,11 @@
 interface mixin PaintTimingMixin {
     readonly attribute DOMHighResTimeStamp paintTime;
     readonly attribute DOMHighResTimeStamp? presentationTime;
+    readonly attribute DOMHighResTimeStamp renderTime;
 };
 
 [Exposed=Window]
-interface PerformancePaintTiming : PerformanceEntry {};
+interface PerformancePaintTiming : PerformanceEntry {
+    [Default] object toJSON();
+};
 PerformancePaintTiming includes PaintTimingMixin;

@@ -4,6 +4,7 @@
 // META: variant=?default
 // META: variant=?wss
 // META: variant=?wpt_flags=h2
+// META: variant=?wpt_flags=websocket-h3
 
 'use strict';
 
@@ -41,14 +42,21 @@ promise_test(async () => {
 }, 'UTF-8 reason should work');
 
 promise_test(async t => {
+  // Fill with incompressible random bytes so permessage-deflate cannot shrink
+  // the payload into the socket send buffer and complete the write before the
+  // remote close frame arrives.
+  const veryLargeMessage = new Uint8Array(20 * 1024 * 1024);  // 20MB.
+  for (let offset = 0; offset < veryLargeMessage.length; offset += 65536) {
+    crypto.getRandomValues(veryLargeMessage.subarray(offset, offset + 65536));
+  }
   const wss = new WebSocketStream(`${BASEURL}/remote-close?code=4567`);
   const { writable } = await wss.opened;
-  const veryLargeMessage = new Uint8Array(20 * 1024 * 1024);  // 20MB.
   const writePromise = writable.getWriter().write(veryLargeMessage);
   const closedError = await wss.closed.then(t.unreached_func('closed should reject'), e => e);
   assert_equals(closedError.constructor, WebSocketError, 'error should be WebSocketError');
   assert_equals(closedError.closeCode, 4567, 'closeCode should be set');
-  promise_rejects_js(t, WebSocketError, writePromise, 'write() should reject');
+  await promise_rejects_dom(
+      t, 'InvalidStateError', writePromise, 'write() should reject');
 }, 'close with unwritten data should not be considered clean');
 
 promise_test(async t => {

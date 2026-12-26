@@ -5,6 +5,7 @@
 
 partial interface CSSRule {
     const unsigned short SUPPORTS_RULE = 12;
+
 };
 
 [Exposed=Window]
@@ -23,6 +24,7 @@ interface CSSSupportsRule : CSSConditionRule {
   readonly attribute boolean matches;
 };
 
+[Exposed=Window]
 partial namespace CSS {
   boolean supports(CSSOMString property, CSSOMString value);
   boolean supports(CSSOMString conditionText);
